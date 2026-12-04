@@ -86,11 +86,81 @@ package object ReconstCadenasPar {
   }
 
   // ---------------------------------------------------------------------------
-  // Pendientes
+  // Pendientes (Avance Persona 3)
   // ---------------------------------------------------------------------------
-  def reconstruirCadenaTurboPar(umbral: Int)(n: Int, o: Oraculo): Seq[Char] = ???
+  def reconstruirCadenaTurboPar(umbral: Int)(n: Int, o: Oraculo): Seq[Char] = {
+    def evaluarCandidatas(candidatas: Seq[Seq[Char]]): Seq[Seq[Char]] = {
+      if (candidatas.size >= umbral) {
+        candidatas.par.filter(o).seq
+      } else {
+        candidatas.filter(o)
+      }
+    }
 
-  def reconstruirCadenaTurboMejoradaPar(umbral: Int)(n: Int, o: Oraculo): Seq[Char] = ???
+    @tailrec
+    def avanzar(sc: Seq[Seq[Char]], kActual: Int): Seq[Char] = {
+      if (kActual > n) {
+        sc.find(_.length == n).getOrElse(Seq.empty)
+      } else {
+        val candidatas = for {
+          s1 <- sc
+          s2 <- sc
+        } yield s1 ++ s2
 
+        val validas = evaluarCandidatas(candidatas)
+        avanzar(validas, kActual * 2)
+      }
+    }
+
+    val iniciales = alfabeto.map(c => Seq(c)).filter(o)
+    if (n <= 0) Seq.empty
+    else if (n == 1) iniciales.headOption.getOrElse(Seq.empty)
+    else avanzar(iniciales, 2)
+  }
+  
+  def reconstruirCadenaTurboMejoradaPar(umbral: Int)(n: Int, o: Oraculo): Seq[Char] = {
+    def subcadenasDeLongitudK(s: Seq[Char], k: Int): Seq[Seq[Char]] =
+      if (k <= 0 || s.length < k) Seq.empty
+      else (0 to s.length - k).map(i => s.slice(i, i + k))
+
+    def pasaFiltro(candidata: Seq[Char], scPrevio: Seq[Seq[Char]], kSub: Int): Boolean =
+      subcadenasDeLongitudK(candidata, kSub).forall(scPrevio.contains)
+
+    def filtrarYEvaluar(candidatas: Seq[Seq[Char]], scPrevio: Seq[Seq[Char]], kMitad: Int): Seq[Seq[Char]] = {
+      if (candidatas.size >= umbral) {
+        candidatas.par
+          .filter(cand => pasaFiltro(cand, scPrevio, kMitad))
+          .filter(o)
+          .seq
+      } else {
+        candidatas
+          .filter(cand => pasaFiltro(cand, scPrevio, kMitad))
+          .filter(o)
+      }
+    }
+
+    @tailrec
+    def avanzar(sc: Seq[Seq[Char]], kActual: Int): Seq[Char] = {
+      if (kActual > n) {
+        sc.find(_.length == n).getOrElse(Seq.empty)
+      } else {
+        val kMitad = kActual / 2
+        val candidatas = for {
+          s1 <- sc
+          s2 <- sc
+        } yield s1 ++ s2
+
+        val validas = filtrarYEvaluar(candidatas, sc, kMitad)
+        avanzar(validas, kActual * 2)
+      }
+    }
+
+    val iniciales = alfabeto.map(c => Seq(c)).filter(o)
+    if (n <= 0) Seq.empty
+    else if (n == 1) iniciales.headOption.getOrElse(Seq.empty)
+    else avanzar(iniciales, 2)
+  }
+}
+  
   def reconstruirCadenaTurboAceleradaPar(umbral: Int)(n: Int, o: Oraculo): Seq[Char] = ???
 }
