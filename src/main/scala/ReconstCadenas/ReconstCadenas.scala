@@ -2,7 +2,6 @@
 Universidad del Valle
 Ingeniería de Sistemas
 Programación Funcional
-Taller 3
 
 Autores : JUAN DAVID SOLARTE CHAMORRO
 
@@ -21,17 +20,27 @@ package object ReconstCadenas {
   // equivale a "ser igual", asi que la primera aceptada es la respuesta.
   def reconstruirCadenaIngenuo(n: Int, o: Oraculo): Seq[Char] = {
 
-    // Todas las cadenas de longitud k, generadas de a una:
-    // son 4^k, y guardarlas todas en una lista no cabe en memoria para k grande.
-    def candidatos(k: Int): Iterator[Seq[Char]] =
-      if (k == 0) Iterator(Seq())
+    // Todas las cadenas de longitud k, como LazyList (lista perezosa e inmutable):
+    // son 4^k, y cada cadena solo se construye cuando alguien la pide.
+    def candidatos(k: Int): LazyList[Seq[Char]] =
+      if (k == 0) LazyList(Seq())
       else for {
-        c     <- alfabeto.iterator
-        resto <- candidatos(k - 1)
+        c     <- LazyList.from(alfabeto) // la pereza evita calcular anticipadamente todas las cadenas, pero no garantiza que nunca se terminen calculando todas.
+        resto <- candidatos(k - 1)       // Si la respuesta está al final, o no existe, terminará recorriendo toda la colección.
+
       } yield c +: resto
 
-    // find se detiene en la primera que cumple: no genera las demas.
-    candidatos(n).find(o) match {
+    // Recorre la lista perezosa hasta la primera cadena que el oraculo acepta.
+    // Es recursion de cola: la parte ya revisada queda sin referencias y la
+    // memoria la puede liberar, asi que no se acumulan las 4^n cadenas. ws: coleccion por revisar, option repesenta dos posibilidades, some or none.
+
+    @tailrec
+    def buscar(ws: LazyList[Seq[Char]]): Option[Seq[Char]] =
+      if (ws.isEmpty) None // cuando ya no hayan
+      else if (o(ws.head)) Some(ws.head) //aqui compara con el oraculo , si es true .-> some (devuelve el candidadot)
+      else buscar(ws.tail) // si es false, continuamos con el resto con tal que da el resto de coleecion ej si aa ac ca cc , devulve ac ca cc
+
+    buscar(candidatos(n)) match { // aqui hace el mactch con el resultado y devuelve la cadena w. o vaci
       case Some(w) => w
       case None    => Seq()
     }
@@ -39,31 +48,33 @@ package object ReconstCadenas {
 
 
   // Solucion mejorada 
-  // Propiedad: si s = s1 ++ s2 es subcadena de S, s1 y s2 tambien lo son.
+  // Propiedad: si s = s1 ++ s2 es subcadena de S, s1 y s2 tambien lo son. ejemplo si tenemos casa c, ca,cas son subcadenas
   // Por eso basta extender de a una letra SOLO los candidatos que el oraculo
-  // confirmo en la ronda anterior.
+  // confirmo en la ronda anterior. no genera todas las cadenas posibles de longitud n desde el principio, sino que genera únicamente las extensiones
+  // de los candidatos supervivientes.
   def reconstruirCadenaMejorado(n: Int, o: Oraculo): Seq[Char] = {
 
     // sc = SC_{k-1}: candidatos de longitud k-1 que son subcadenas de S.
     @tailrec
-    def ronda(k: Int, sc: Vector[Seq[Char]]): Seq[Char] = {
-      // SC_k <- SC_{k-1}
+    def ronda(k: Int, sc: Vector[Seq[Char]]): Seq[Char] = { // k inicia en 1
+      // SC_k <- SC_{k-1} Sigma aqui sc son los candidatos que sobreviven.
       val candidatos = for {
-        s <- sc
+        s <- sc// siempre iniciamos con seq()
         c <- alfabeto
-      } yield s :+ c
+      } yield s :+ c //:+ Agrega al final de lo que viene en s, e incia en vacio seq(0)
 
       if (k == n)
-        // Ultima ronda: se pregunta hasta encontrar la de longitud n 
-        candidatos.find(o) match {
+        // Ultima ronda: se pregunta hasta encontrar la de longitud n longitud de la cadenas esperada
+        candidatos.find(o) match { // este el filtro que usa el oraculo para encontrar la cadena
           case Some(w) => w
           case None    => Seq()
         }
-      else {
-        // Se quitan los que el oraculo rechaza 
-        val sobreviven = candidatos.filter(o)
+      else { // la condicion incia aca con k=1
+        // Se quitan los que el oraculo rechaza.
+        val sobreviven = candidatos.filter(o) //Conserva únicamente los elementos que cumplen la condición, Si el oráculo acepta únicamente "ca" y "cc" devuelve  Vector("ca", "cc")
         if (sobreviven.isEmpty) Seq()
-        else ronda(k + 1, sobreviven)
+        else ronda(k + 1, sobreviven) // Si no sobrevive ningún candidato, devolvemos una secuencia vacía.
+      // Si sobreviven candidatos, pasamos a la siguiente ronda.
       }
     }
 

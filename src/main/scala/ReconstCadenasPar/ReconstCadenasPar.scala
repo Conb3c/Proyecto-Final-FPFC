@@ -11,31 +11,36 @@ package object ReconstCadenasPar {
   // una tarea busca entre las que empiezan por 'a', otra por 'c', etc.
   // exactamente una tarea encuentra la cadena.
   def reconstruirCadenaIngenuoPar(umbral: Int)(n: Int, o: Oraculo): Seq[Char] = {
+    //umbral :cuando conviene usar la version secuencial. Porque queremos decidir a partir de qué tamaño del problema conviene utilizar paralelismo.
     // recibe la longitud de la secuencia que hay que reconstruir (n) y un oraculo para esa secuencia
     // y devuelve la secuencia reconstruida
-    // Usa paralelismo de tareas
+    // Usa paralelismo de tareas,
 
     // Todas las cadenas de longitud k, generadas de a una (igual que en la secuencial).
-    def candidatos(k: Int): Iterator[Seq[Char]] =
-      if (k == 0) Iterator(Seq())
+    def candidatos(k: Int): LazyList[Seq[Char]] =
+      if (k == 0) LazyList(Seq())
       else for {
-        c     <- alfabeto.iterator
-        resto <- candidatos(k - 1)
-      } yield c +: resto
+        c     <- LazyList.from(alfabeto) //c: recorre los caracteres del alfabeto
+        resto <- candidatos(k - 1) // Aqui la recursion  resto: recorre las cadenas que devuelve la llamada recursiva.
+      } yield c +: resto // aqui se une la primera letra con el resto, (el tzmaño va a depender de k) ej: si k= 4, a+ aaa o a+aac ... despues el lazy list toma la siguiente
 
     // Busca entre las cadenas de longitud n que empiezan por la letra c.
+    // si el alfabeto es a, c, g, t: Tarea 1:Busca candidatos que empiezan por a.
+    //Tarea 2:Busca candidatos que empiezan por c.
+    //Tarea 3:Busca candidatos que empiezan por g.
+    //Tarea 4:Busca candidatos que empiezan por t.
     def buscarDesde(c: Char): Option[Seq[Char]] =
-      candidatos(n - 1).map(resto => c +: resto).find(o)
+      candidatos(n - 1).map(resto => c +: resto).find(o) // agrega el caracter inicial c a cada resto si es 'a' -> a+aa a+ac a+aag y asi, este es al inicio
 
-    val tamEspacio = math.pow(alfabeto.length, n)
-
+    val tamEspacio = math.pow(alfabeto.length, n)// calcular el tamaño del espacio de búsqueda
+   // Si el espacio de búsqueda es menor o igual al umbral, utilizamos la versión secuencial.
     if (n <= 0) Seq()
     else if (tamEspacio <= umbral) reconstruirCadenaIngenuo(n, o)
     else {
       // Igual que el fold sobre un divisor visto en clase:
       // for (division <- split) yield task { ... }  y luego map(_.join())
-      val tareas = for (c <- alfabeto) yield task { buscarDesde(c) }
-      tareas.map(t => t.join()).collectFirst {
+      val tareas = for (c <- alfabeto) yield task { buscarDesde(c) } // PARA CADA CARACTER SE CREA UNA TAREA
+      tareas.map(t => t.join()).collectFirst { //
         case Some(w) => w } match {
         case Some(w) => w
         case None    => Seq()
@@ -49,10 +54,6 @@ package object ReconstCadenasPar {
   // oraculo de una ronda se hacen en paralelo con .par (splitter + combiner).
   // umbral: si la ronda tiene a lo sumo `umbral` candidatos, se filtra en secuencial.
   def reconstruirCadenaMejoradoPar(umbral: Int)(n: Int, o: Oraculo): Seq[Char] = {
-    // recibe la longitud de la secuencia que hay que reconstruir (n), y un oraculo para esa secuencia
-    // y devuelve la secuencia reconstruida
-    // Usa la propiedad de que si s=s1++s2 entonces s1 y s2 tambien son subsecuencias de s
-    // Usa paralelismo de tareas y/o datos
 
     def filtrar(cands: Vector[Seq[Char]]): Vector[Seq[Char]] =
       if (cands.length <= umbral) cands.filter(o)

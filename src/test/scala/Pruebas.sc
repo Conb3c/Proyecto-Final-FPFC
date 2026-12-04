@@ -9,7 +9,7 @@ val s3 = Seq('t')
 val s4 = Seq('t', 't', 't', 't')
 val s5 = Seq('c', 'a', 'c', 't', 'g')
 
-// ---------------- Ingenuo (cuidado: 4^n preguntas en el peor caso; n pequeno)
+// ---------------- Ingenuo 4^n preguntas en el peor caso; USAR N PEQUEÑO
 reconstruirCadenaIngenuo(s1.length, crearOraculo(1)(s1)) == s1
 reconstruirCadenaIngenuo(s3.length, crearOraculo(1)(s3)) == s3
 reconstruirCadenaIngenuo(s4.length, crearOraculo(1)(s4)) == s4   // peor caso: es la ultima (256 preguntas)
