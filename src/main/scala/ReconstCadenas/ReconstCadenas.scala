@@ -72,11 +72,62 @@ package object ReconstCadenas {
   }
 
   // ---------------------------------------------------------------------------
-  // Pendientes
+  // Pendientes (Avance y falta de comentarios para la documentacion)
   // ---------------------------------------------------------------------------
   def reconstruirCadenaTurbo(n: Int, o: Oraculo): Seq[Char] = ???
+  @tailrec
+    def avanzar(sc: Seq[Seq[Char]], kActual: Int): Seq[Char] = {
+      if (kActual > n) {
+        sc.find(_.length == n).getOrElse(Seq.empty)
+      } else {
+        val candidatas = for {
+          s1 <- sc
+          s2 <- sc
+        } yield s1 ++ s2
 
+        val validas = candidatas.filter(o)
+        avanzar(validas, kActual * 2)
+      }
+    }
+
+    val iniciales = alfabeto.map(c => Seq(c)).filter(o)
+    if (n <= 0) Seq.empty
+    else if (n == 1) iniciales.headOption.getOrElse(Seq.empty)
+    else avanzar(iniciales, 2)
+  }
   def reconstruirCadenaTurboMejorada(n: Int, o: Oraculo): Seq[Char] = ???
+  def subcadenasDeLongitudK(s: Seq[Char], k: Int): Seq[Seq[Char]] =
+      if (k <= 0 || s.length < k) Seq.empty
+      else (0 to s.length - k).map(i => s.slice(i, i + k))
 
+    def pasaFiltro(candidata: Seq[Char], scPrevio: Seq[Seq[Char]], kSub: Int): Boolean = {
+      val subcadenas = subcadenasDeLongitudK(candidata, kSub)
+      subcadenas.forall(sub => scPrevio.contains(sub))
+    }
+
+    @tailrec
+    def avanzar(sc: Seq[Seq[Char]], kActual: Int): Seq[Char] = {
+      if (kActual > n) {
+        sc.find(_.length == n).getOrElse(Seq.empty)
+      } else {
+        val kMitad = kActual / 2
+        val candidatas = for {
+          s1 <- sc
+          s2 <- sc
+          cand = s1 ++ s2
+          if pasaFiltro(cand, sc, kMitad)
+        } yield cand
+
+        val validas = candidatas.filter(o)
+        avanzar(validas, kActual * 2)
+      }
+    }
+
+    val iniciales = alfabeto.map(c => Seq(c)).filter(o)
+    if (n <= 0) Seq.empty
+    else if (n == 1) iniciales.headOption.getOrElse(Seq.empty)
+    else avanzar(iniciales, 2)
+  }
+}
   def reconstruirCadenaTurboAcelerada(n: Int, o: Oraculo): Seq[Char] = ???
 }
