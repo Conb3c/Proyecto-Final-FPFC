@@ -1,9 +1,3 @@
-/****
-Universidad del Valle
-Ingeniería de Sistemas
-Programación Funcional
-******/
-
 import scala.annotation.tailrec
 
 /**
