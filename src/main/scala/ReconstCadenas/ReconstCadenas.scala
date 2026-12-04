@@ -74,7 +74,7 @@ package object ReconstCadenas {
   // ---------------------------------------------------------------------------
   // Pendientes (Avance y falta de comentarios para la documentacion)
   // ---------------------------------------------------------------------------
-  def reconstruirCadenaTurbo(n: Int, o: Oraculo): Seq[Char] = ???
+  def reconstruirCadenaTurbo(n: Int, o: Oraculo): Seq[Char] = {
   @tailrec
     def avanzar(sc: Seq[Seq[Char]], kActual: Int): Seq[Char] = {
       if (kActual > n) {
@@ -95,7 +95,7 @@ package object ReconstCadenas {
     else if (n == 1) iniciales.headOption.getOrElse(Seq.empty)
     else avanzar(iniciales, 2)
   }
-  def reconstruirCadenaTurboMejorada(n: Int, o: Oraculo): Seq[Char] = ???
+  def reconstruirCadenaTurboMejorada(n: Int, o: Oraculo): Seq[Char] = {
   def subcadenasDeLongitudK(s: Seq[Char], k: Int): Seq[Seq[Char]] =
       if (k <= 0 || s.length < k) Seq.empty
       else (0 to s.length - k).map(i => s.slice(i, i + k))
